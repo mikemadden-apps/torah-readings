@@ -34,7 +34,7 @@ lists the videos that cover it and says which verses each one covers.
 ## Install with TestFlight (GitHub Actions)
 
 Uses the same signing secrets as the Trio Browser Build, set on the
-`mikemadden-looping` organization: `TEAMID`, `GH_PAT`, `FASTLANE_KEY_ID`,
+`mikemadden-apps` organization: `TEAMID`, `GH_PAT`, `FASTLANE_KEY_ID`,
 `FASTLANE_ISSUER_ID`, `FASTLANE_KEY`, `MATCH_PASSWORD`, plus the existing
 `Match-Secrets` repository.
 
