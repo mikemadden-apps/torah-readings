@@ -1,4 +1,4 @@
-# Data report (2026-11-23)
+# Data report (2026-11-30)
 
 Hebrew years 5786–5797: 581 Shabbatot, 4648 aliyot.
 Videos parsed: 1024.
