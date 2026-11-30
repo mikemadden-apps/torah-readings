@@ -20,7 +20,7 @@ struct YouTubePlayer: UIViewRepresentable {
     func updateUIView(_ web: WKWebView, context: Context) {
         guard context.coordinator.loaded != videoID else { return }
         context.coordinator.loaded = videoID
-        let origin = "https://mikemadden-looping.github.io"
+        let origin = "https://mikemadden-apps.github.io"
         let html = """
         <!doctype html><html><head>
         <meta name="viewport" content="width=device-width, initial-scale=1">
