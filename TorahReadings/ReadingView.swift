@@ -19,7 +19,9 @@ struct ReadingView: View {
     @State private var selectedVideo: String?
     @State private var showLegend = false
     @State private var showPrint = false
+    @State private var showChabad = false
 
+    private var chabadURL: URL? { ChabadTrainer.url(for: target) }
     private var mode: TextMode { TextMode(rawValue: modeRaw) ?? .trope }
     private var videoMatch: DataStore.VideoMatch { DataStore.shared.videos(for: target.passage) }
 
@@ -27,8 +29,16 @@ struct ReadingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
-                // Tricks of the Trope videos follow the triennial aliyot, so none for full-parsha readings.
+                // Tricks of the Trope videos follow the triennial aliyot, so none for full-parsha
+                // readings; those link to Chabad.org's trainer instead.
                 if target.passage.isTorah && !target.fullParsha { videoSection }
+                if target.fullParsha, let url = chabadURL {
+                    Button { showChabad = true } label: {
+                        Label("Listen on Chabad.org", systemImage: "headphones")
+                    }
+                    .buttonStyle(.bordered)
+                    .sheet(isPresented: $showChabad) { SafariView(url: url).ignoresSafeArea() }
+                }
                 Picker("Text", selection: $modeRaw) {
                     ForEach(availableModes) { Text($0.rawValue).tag($0.rawValue) }
                 }
@@ -283,6 +293,7 @@ struct ReadingView: View {
             Text("Text: Sefaria — Miqra according to the Masorah (CC BY-SA) and its English translation.")
             if target.passage.isTorah {
                 Text("Readings: Hebcal.com triennial and full kriyah (CC BY 4.0). Videos: Tricks of the Trope – Total Torah, Cantor Arianne Brown, Adas Israel.")
+                if target.fullParsha { Text("Audio: Chabad.org Interactive Torah Trainer") }
             }
         }
         .font(.caption2)
