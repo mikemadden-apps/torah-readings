@@ -92,6 +92,42 @@ platform :ios do
     )
   end
 
+  desc "Build the Mac (Catalyst) app, sign it with Developer ID and notarize it"
+  lane :mac_app do
+    setup_ci if ENV["CI"]
+    key = api_key!
+
+    # Developer ID certificate (for apps given out outside the App Store).
+    # Created once and stored in Match-Secrets like the other certificates.
+    match(
+      type: "developer_id",
+      platform: "macos",
+      readonly: false,
+      skip_provisioning_profiles: true,
+      git_basic_authorization: match_auth,
+      app_identifier: [BUNDLE_ID]
+    )
+
+    version = get_version_number(xcodeproj: PROJECT, target: "TorahReadings")
+    build = Time.now.utc.strftime("%Y%m%d%H%M")
+    archive = "#{GITHUB_WORKSPACE}/build/TorahReadings-mac.xcarchive"
+    sh("mkdir -p #{GITHUB_WORKSPACE}/build; set -o pipefail; xcodebuild -project '#{PROJECT}' -scheme TorahReadings -configuration Release " \
+       "-destination 'generic/platform=macOS,variant=Mac Catalyst' -archivePath '#{archive}' archive " \
+       "DEVELOPMENT_TEAM=#{TEAMID} PRODUCT_BUNDLE_IDENTIFIER=#{BUNDLE_ID} CURRENT_PROJECT_VERSION=#{build} " \
+       "CODE_SIGN_STYLE=Manual 'CODE_SIGN_IDENTITY=Developer ID Application' PROVISIONING_PROFILE_SPECIFIER= " \
+       "ENABLE_HARDENED_RUNTIME=YES 'OTHER_CODE_SIGN_FLAGS=--timestamp' | tee #{GITHUB_WORKSPACE}/build/mac.log | " \
+       "grep -E 'error:|ARCHIVE (SUCCEEDED|FAILED)'")
+
+    app = Dir["#{archive}/Products/Applications/*.app"].first
+    UI.user_error!("No app in the archive") unless app
+    notarize(package: app, api_key: key, bundle_id: BUNDLE_ID)
+
+    out = "#{GITHUB_WORKSPACE}/build/Torah-Practice-#{version}.zip"
+    sh("cd '#{File.dirname(app)}' && ditto -c -k --keepParent '#{File.basename(app)}' '#{out}'")
+    UI.success("Mac app ready: #{out}")
+    sh("echo 'MAC_ZIP=#{out}' >> \"$GITHUB_ENV\"") if ENV["GITHUB_ENV"]
+  end
+
   desc "Upload to TestFlight"
   lane :release do
     upload_to_testflight(

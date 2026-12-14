@@ -1,0 +1,76 @@
+name: 3. Build Mac app
+run-name: Build Mac app (${{ github.ref_name }})
+
+# Builds the native Mac version, signs it with your Developer ID, has Apple
+# notarize it, and publishes a zip under Releases. Copy that to any Mac
+# (e.g. a kid's MacBook), unzip, drag to Applications. No TestFlight needed.
+on:
+  workflow_dispatch:
+
+env:
+  TEAMID: ${{ secrets.TEAMID }}
+  GH_PAT: ${{ secrets.GH_PAT }}
+  MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+  FASTLANE_KEY_ID: ${{ secrets.FASTLANE_KEY_ID }}
+  FASTLANE_ISSUER_ID: ${{ secrets.FASTLANE_ISSUER_ID }}
+  FASTLANE_KEY: ${{ secrets.FASTLANE_KEY }}
+
+jobs:
+  mac:
+    permissions:
+      contents: write
+    runs-on: macos-26
+    steps:
+      - name: Check secrets
+        run: |
+          missing=""
+          for s in TEAMID GH_PAT MATCH_PASSWORD FASTLANE_KEY_ID FASTLANE_ISSUER_ID FASTLANE_KEY; do
+            [ -z "${!s}" ] && missing="$missing $s"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing secrets:$missing. On a free GitHub organization, organization secrets are not available to private repositories — make the repo public or add the secrets to the repo."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+
+      - name: Select Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      # The macOS image's default Ruby 3.4 / OpenSSL breaks fastlane's
+      # App Store Connect key loading (EC curve error); pin Ruby 3.3.
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+
+      - name: Sync clock
+        run: sudo sntp -sS time.windows.com
+
+      - name: Build, sign and notarize
+        run: bundle exec fastlane mac_app
+
+      - name: Publish to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="mac-$(date -u +%Y%m%d-%H%M)"
+          gh release create "$tag" "$MAC_ZIP" --title "Torah Practice for Mac ($(date -u +%b\ %-d,\ %Y))" \
+            --notes "Native Mac app, signed and notarized. Download the zip, double-click to unzip, and drag Torah Practice to Applications. Requires macOS 14 Sonoma or later."
+          echo "### Download" >> $GITHUB_STEP_SUMMARY
+          echo "https://github.com/${{ github.repository }}/releases/tag/$tag" >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: mac-build-log
+          path: build/mac.log

@@ -1,5 +1,8 @@
+#if !targetEnvironment(macCatalyst)
 import SafariServices
+#endif
 import SwiftUI
+import WebKit
 
 /// Links to Chabad.org's Interactive Torah Trainer for full-parsha aliyot.
 /// IDs come from Resources/chabad.json (built by scripts/make_chabad.py).
@@ -30,9 +33,22 @@ enum ChabadTrainer {
 }
 
 /// In-app Safari, for presenting as a sheet on iPhone, iPad and Mac.
+#if targetEnvironment(macCatalyst)
+// SFSafariViewController doesn't exist in the native Mac build; use a web view.
+struct SafariView: UIViewRepresentable {
+    let url: URL
+    func makeUIView(context: Context) -> WKWebView {
+        let view = WKWebView()
+        view.load(URLRequest(url: url))
+        return view
+    }
+    func updateUIView(_ view: WKWebView, context: Context) {}
+}
+#else
 struct SafariView: UIViewControllerRepresentable {
     let url: URL
     func makeUIViewController(context: Context) -> SFSafariViewController { SFSafariViewController(url: url) }
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
+#endif
 

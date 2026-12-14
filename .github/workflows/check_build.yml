@@ -39,9 +39,19 @@ jobs:
           app=$(find ~/Library/Developer/Xcode/DerivedData -name 'TorahReadings.app' -type d | head -1)
           [ -n "$app" ] && echo "::notice::Built app CFBundleDisplayName = $(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app/Info.plist" 2>&1)" || true
 
+      - name: Compile for Mac (Catalyst)
+        run: |
+          set -o pipefail
+          xcodebuild -project TorahReadings.xcodeproj -scheme TorahReadings \
+            -configuration Debug -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+            CODE_SIGNING_ALLOWED=NO build | tee mac.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" mac.log
+
       - name: Upload build log
         if: failure()
         uses: actions/upload-artifact@v6
         with:
           name: build-log
-          path: build.log
+          path: |
+            build.log
+            mac.log

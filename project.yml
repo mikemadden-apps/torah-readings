@@ -47,3 +47,8 @@ targets:
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: ""
         GENERATE_INFOPLIST_FILE: NO
+        # Native Mac version (Mac Catalyst), distributed outside the App Store
+        # with Developer ID (workflow "3. Build Mac app"). Same bundle ID.
+        SUPPORTS_MACCATALYST: YES
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
+        ENABLE_HARDENED_RUNTIME[sdk=macosx*]: YES
